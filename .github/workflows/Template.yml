@@ -1,0 +1,33 @@
+name: Generate C# Console Template
+
+on:
+  workflow_dispatch: # 手動実行ボタンで好きな時に起動
+
+permissions:
+  contents: write # リポジトリにpushするための権限
+
+jobs:
+  init-csharp:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x' # または '8.0.x' / '9.0.x'
+
+      - name: Generate Console Template & gitignore
+        run: |
+          dotnet new console -n Tash -o . --force
+          dotnet new gitignore --force
+
+      - name: Commit and Push Template
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git add .
+          git commit -m "chore: generate C# console template via dotnet new"
+          git push
