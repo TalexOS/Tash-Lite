@@ -57,3 +57,4 @@ jobs:
         with:
           name: TalexShell-Lite-win-x64
           path: publish
+          retention-days: 1
