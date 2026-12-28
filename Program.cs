@@ -4,7 +4,9 @@ using TashLite.Commands;
 var context = new ShellContext();
 //コマンドを追加したときにココに追加する
 var registry = new CommandRegistry([
-    //コマンドをまだ作っていないので仮に作っておきます。
+    new CdCommand(),
+    new LsCommand(),
+    new ExitCommand()
 ])
 //初期状態を表示
 Console.Write("Talex Shell V0.0.1")
