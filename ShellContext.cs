@@ -29,5 +29,5 @@ public sealed class ShellContext(string? initialDirectory = null)
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), rest),
         _ when Path.IsPathRooted(path) => path,
         _ => Path.Combine(CurrentDirectory, path)
-    }
+    };
 }
