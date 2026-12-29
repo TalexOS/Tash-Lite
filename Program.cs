@@ -29,6 +29,7 @@ var context = new ShellContext();
 //コマンドを追加したときにココに追加する
 var registry = new CommandRegistry([
     new CdCommand(),
+    new DirCommand(),
     new LsCommand(),
     new ExitCommand()
 ]);
@@ -36,7 +37,7 @@ var registry = new CommandRegistry([
 Console.WriteLine("Talex Shell Lite V0.0.1");
 while (context.IsRunning)
 {
-    Console.Write($"Tash{context.CurrentDirectory}> ");
+    Console.Write($"Tash {context.CurrentDirectory}> ");
     var line = Console.ReadLine();
 
     //CIのパイプ入力時やEOFでnullが返すと無限ループになるの防止
