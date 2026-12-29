@@ -43,15 +43,65 @@ public sealed class ShellContext(string? initialDirectory = null)
         CurrentDirectory = Path.GetFullPath(resolvedPath);
     }
 
-    public string ResolvePath(string path) => path switch
+    public string ResolvePath(string path)
     {
-        _ when string.IsNullOrWhiteSpace(path) =>
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-        "~" =>
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-        ['~', '/' or '\\', .. var rest] =>
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), rest),
-        _ when Path.IsPathRooted(path) => path,
-        _ => Path.Combine(CurrentDirectory, path)
-    };
+        var homeDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var resolvedPath = path switch
+        {
+            _ when string.IsNullOrWhiteSpace(path) || path is "~" => homeDirectory,
+            ['~', '/' or '\\', .. var rest] => Path.Combine(homeDirectory, rest),
+            _ when Path.IsPathRooted(path) => path,
+            _ => Path.Combine(CurrentDirectory, path)
+        };
+
+        var normalizedPath = Path.GetFullPath(resolvedPath);
+        if (Directory.Exists(normalizedPath))
+        {
+            return normalizedPath;
+        }
+
+        var root = Path.GetPathRoot(normalizedPath);
+        if (root is null)
+        {
+            return normalizedPath;
+        }
+
+        var currentPath = root;
+        var segments = normalizedPath[root.Length..]
+            .Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries);
+
+        foreach (var segment in segments)
+        {
+            var exactPath = Path.Combine(currentPath, segment);
+            if (Directory.Exists(exactPath))
+            {
+                currentPath = exactPath;
+                continue;
+            }
+
+            var matchingPath = Directory.Exists(currentPath)
+                ? Directory.EnumerateDirectories(currentPath)
+                    .FirstOrDefault(directory =>
+                        string.Equals(Path.GetFileName(directory), segment, StringComparison.OrdinalIgnoreCase))
+                : null;
+
+            currentPath = matchingPath ?? exactPath;
+        }
+
+        if (!Directory.Exists(currentPath) &&
+            string.Equals(path, "Desktop", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(
+                Path.GetFullPath(CurrentDirectory),
+                Path.GetFullPath(homeDirectory),
+                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+        {
+            var desktopDirectory = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            if (Directory.Exists(desktopDirectory))
+            {
+                return desktopDirectory;
+            }
+        }
+
+        return currentPath;
+    }
 }

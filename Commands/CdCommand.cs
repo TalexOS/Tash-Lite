@@ -30,7 +30,42 @@ public sealed class CdCommand : ICommand
 
     public void Execute(ReadOnlySpan<string> args, ShellContext context)
     {
-        var target = args is [var first, ..] ? first: "~";
+        var target = args is [var first, ..] ? first : "~";
+        if (!Path.IsPathRooted(target) &&
+            target is not "~" &&
+            !target.StartsWith("~/", StringComparison.Ordinal) &&
+            !target.StartsWith("~\\", StringComparison.Ordinal))
+        {
+            target = ResolveRelativePath(target, context.CurrentDirectory);
+        }
+
         context.ChangeDirectory(target);
+    }
+
+    private static string ResolveRelativePath(string path, string currentDirectory)
+    {
+        var normalizedPath = Path.GetFullPath(Path.Combine(currentDirectory, path));
+        var root = Path.GetPathRoot(normalizedPath);
+        if (root is null)
+        {
+            return normalizedPath;
+        }
+
+        var currentPath = root;
+        var segments = normalizedPath[root.Length..]
+            .Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries);
+
+        foreach (var segment in segments)
+        {
+            var matchingPath = Directory.Exists(currentPath)
+                ? Directory.EnumerateDirectories(currentPath)
+                    .FirstOrDefault(directory =>
+                        string.Equals(Path.GetFileName(directory), segment, StringComparison.OrdinalIgnoreCase))
+                : null;
+
+            currentPath = matchingPath ?? Path.Combine(currentPath, segment);
+        }
+
+        return currentPath;
     }
 }

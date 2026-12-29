@@ -34,7 +34,7 @@ var registry = new CommandRegistry([
     new ExitCommand()
 ]);
 //初期状態を表示
-Console.WriteLine("Talex Shell Lite V0.0.1");
+Console.WriteLine("Talex Shell Lite V0.0.2");
 while (context.IsRunning)
 {
     Console.Write($"Tash {context.CurrentDirectory}> ");

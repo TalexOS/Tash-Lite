@@ -1,4 +1,5 @@
-name: Build and Test
+```yaml
+name: Build
 
 on:
   push:
@@ -9,35 +10,33 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    name: Build on ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
+  build:
+    name: Build ${{ matrix.name }}
+    runs-on: ubuntu-latest
+
     strategy:
       fail-fast: false
       matrix:
-        os:
-          - windows-latest
-          - ubuntu-latest
+        include:
+          - name: Windows x64
+            runtime: win-x64
+            artifact: TalexShell-Lite-win-x64
 
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+          - name: Windows x86
+            runtime: win-x86
+            artifact: TalexShell-Lite-win-x86
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '11.0.x'
+          - name: Linux x64
+            runtime: linux-x64
+            artifact: TalexShell-Lite-linux-x64
 
-      - name: Restore
-        run: dotnet restore Tash.csproj
+          - name: Linux x86
+            runtime: linux-x86
+            artifact: TalexShell-Lite-linux-x86
 
-      - name: Build
-        run: dotnet build Tash.csproj --configuration Release --no-restore
-
-  build:
-    name: Create Windows artifact
-    needs: test
-    runs-on: windows-latest
+          - name: macOS Apple Silicon
+            runtime: osx-arm64
+            artifact: TalexShell-Lite-osx-arm64
 
     steps:
       - name: Checkout
@@ -49,11 +48,17 @@ jobs:
           dotnet-version: '11.0.x'
 
       - name: Publish
-        run: dotnet publish Tash.csproj --configuration Release --runtime win-x64 --self-contained true --output publish
+        run: |
+          dotnet publish Tash.csproj \
+            --configuration Release \
+            --runtime ${{ matrix.runtime }} \
+            --self-contained true \
+            --output publish
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: TalexShell-Lite-win-x64
+          name: ${{ matrix.artifact }}
           path: publish
           retention-days: 1
+```
