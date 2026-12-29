@@ -25,7 +25,7 @@
 //lsのコピー名前だけ変えれば機能は同じ
 namespace TashLite.Commands;
 
-public sealed class LsCommand : ICommand
+public sealed class DirCommand : ICommand
 {
     public string Name => "dir";
 
