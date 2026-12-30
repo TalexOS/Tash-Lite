@@ -28,6 +28,8 @@ using TashLite.Commands;
 var context = new ShellContext();
 //コマンドを追加したときにココに追加する
 var registry = new CommandRegistry([
+    new CatCommand(),
+    new ReadCommand(),
     new CdCommand(),
     new DirCommand(),
     new GetlocationCommand(),
