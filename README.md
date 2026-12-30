@@ -1,4 +1,4 @@
-# Tash-Lite V0.0.2
+# Tash-Lite V0.1.0
 
 TalexOS Shell Lite版
 
