@@ -5,13 +5,12 @@ on:
   pull_request:
   workflow_dispatch:
 
-permissions:
-  contents: read
-
 jobs:
   build:
     name: Build ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
 
     strategy:
       fail-fast: false
@@ -68,3 +67,69 @@ jobs:
           name: ${{ matrix.artifact }}
           path: publish
           retention-days: 1
+
+  release:
+    name: Create GitHub release
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: release-${{ github.repository }}-${{ github.ref }}
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read version from Program.cs
+        id: version
+        run: |
+          version=$(sed -nE 's/^[[:space:]]*Console\.WriteLine\("TalexShell Lite V([^"]+)"\);[[:space:]]*$/\1/p' Program.cs | head -n 1)
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "Could not read a valid version from Program.cs." >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+      - name: Skip existing release
+        id: check-release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; skipping."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download build artifacts
+        if: steps.check-release.outputs.exists != 'true'
+        uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+
+      - name: Package release artifacts
+        if: steps.check-release.outputs.exists != 'true'
+        run: |
+          mkdir release-packages
+          for artifact in release-artifacts/*; do
+            name=$(basename "$artifact")
+            (cd "$artifact" && zip -qr "$GITHUB_WORKSPACE/release-packages/$name.zip" .)
+          done
+
+      - name: Create release
+        if: steps.check-release.outputs.exists != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "$TAG" release-packages/*.zip \
+            --target "$GITHUB_SHA" \
+            --title "TalexShell Lite $VERSION" \
+            --generate-notes
