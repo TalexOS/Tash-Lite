@@ -38,7 +38,7 @@ var registry = new CommandRegistry([
     new ExitCommand()
 ]);
 //初期状態を表示
-    Console.WriteLine("TalexShell Lite V0.1.0");
+    Console.WriteLine("TalexShell Lite V0.1.1");
     Console.WriteLine("Copyright (C) TalexOS. All rights reserved.");
     Console.WriteLine("Licensed under the MIT License.");
     Console.WriteLine("");
