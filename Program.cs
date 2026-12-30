@@ -30,11 +30,48 @@ var context = new ShellContext();
 var registry = new CommandRegistry([
     new CdCommand(),
     new DirCommand(),
+    new GetlocationCommand(),
+    new PwdCommand(),
     new LsCommand(),
     new ExitCommand()
 ]);
 //初期状態を表示
 Console.WriteLine("Talex Shell Lite V0.0.2");
+
+string[] SplitArguments(string input)
+{
+    var result = new List<string>();
+    var current = new System.Text.StringBuilder();
+    var inQuotes = false;
+
+    foreach (var character in input)
+    {
+        if (character == '"')
+        {
+            inQuotes = !inQuotes;
+        }
+        else if (char.IsWhiteSpace(character) && !inQuotes)
+        {
+            if (current.Length > 0)
+            {
+                result.Add(current.ToString());
+                current.Clear();
+            }
+        }
+        else
+        {
+            current.Append(character);
+        }
+    }
+
+    if (current.Length > 0)
+    {
+        result.Add(current.ToString());
+    }
+
+    return [.. result];
+}
+
 while (context.IsRunning)
 {
     Console.Write($"Tash {context.CurrentDirectory}> ");
@@ -46,7 +83,8 @@ while (context.IsRunning)
         break;
     }
 
-    var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    var expandedLine = ExternalCommandExecutor.ExpandEnvironmentVariables(line);
+    var parts = SplitArguments(expandedLine);
     if (parts is not [var command, .. var commandArgs])
     {
         continue;
@@ -56,7 +94,10 @@ while (context.IsRunning)
     {
         if (!registry.TryExecute(command, commandArgs, context))
         {
-            Console.WriteLine($"Command not found: {command}");
+            if (!ExternalCommandExecutor.TryExecute(command, commandArgs, context))
+            {
+                Console.WriteLine($"Command not found: {command}");
+            }
         }
     }
     catch (Exception ex)
